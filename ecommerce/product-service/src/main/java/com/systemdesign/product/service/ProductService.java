@@ -23,7 +23,8 @@ public class ProductService {
     }
 
     public Product getById(Long id) {
-        return repository.findById(id).orElseThrow();
+        return repository.findById(id)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Product not found: " + id));
     }
 
     public List<Product> getAll(int page, int size) {

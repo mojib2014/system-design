@@ -27,7 +27,8 @@ public class OrderService {
     }
 
     public Order getById(Long id) {
-        return repository.findById(id).orElseThrow();
+        return repository.findById(id)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Order not found: " + id));
     }
 
     public List<Order> getAll(int page, int size) {
