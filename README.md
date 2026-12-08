@@ -99,6 +99,6 @@ cd .. && docker compose up --build
 
 ## Follow Along
 
-Substack: `[your substack url]`
+Substack: https://mojibmohammad.substack.com/
 
 Each post walks through the problem, the fix, and the benchmark results with real terminal screenshots.
