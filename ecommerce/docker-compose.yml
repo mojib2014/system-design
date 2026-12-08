@@ -5,8 +5,6 @@ services:
       POSTGRES_DB: productsdb
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
-    ports:
-      - "5432:5432"
 
   orders-db:
     image: postgres:15
@@ -14,10 +12,60 @@ services:
       POSTGRES_DB: ordersdb
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
-    ports:
-      - "5433:5432"
 
   redis:
     image: redis:7
+
+  # ── Product service — 3 instances ────────────────────────────────────────
+  product-1:
+    build: ./product-service
+    environment:
+      INSTANCE_ID: product-1
+    depends_on: [products-db, redis]
+
+  product-2:
+    build: ./product-service
+    environment:
+      INSTANCE_ID: product-2
+    depends_on: [products-db, redis]
+
+  product-3:
+    build: ./product-service
+    environment:
+      INSTANCE_ID: product-3
+    depends_on: [products-db, redis]
+
+  product-nginx:
+    image: nginx:alpine
     ports:
-      - "6379:6379"
+      - "8082:80"
+    volumes:
+      - ./nginx/product-nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on: [product-1, product-2, product-3]
+
+  # ── Order service — 3 instances ──────────────────────────────────────────
+  order-1:
+    build: ./order-service
+    environment:
+      INSTANCE_ID: order-1
+    depends_on: [orders-db, redis, product-nginx]
+
+  order-2:
+    build: ./order-service
+    environment:
+      INSTANCE_ID: order-2
+    depends_on: [orders-db, redis, product-nginx]
+
+  order-3:
+    build: ./order-service
+    environment:
+      INSTANCE_ID: order-3
+    depends_on: [orders-db, redis, product-nginx]
+
+  order-nginx:
+    image: nginx:alpine
+    ports:
+      - "8081:80"
+    volumes:
+      - ./nginx/order-nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on: [order-1, order-2, order-3]
