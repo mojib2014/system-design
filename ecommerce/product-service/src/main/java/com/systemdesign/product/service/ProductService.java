@@ -3,7 +3,10 @@ package com.systemdesign.product.service;
 import com.systemdesign.product.model.Product;
 import com.systemdesign.product.repository.ProductRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,18 +25,24 @@ public class ProductService {
         this.repository = repository;
     }
 
+    // Cache product lookups for 5 minutes — every POST /orders in order-service calls this
+    // This is the highest leverage cache in the system
+    @Cacheable(value = "products", key = "#id")
     public Product getById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Product not found: " + id));
     }
 
+    @CacheEvict(value = "products", key = "#id")
+    public void evict(Long id) {}
+
     public List<Product> getAll(int page, int size) {
-        // No pagination abstraction — raw offset query, gets slower as offset grows
         return repository.findAll(
             org.springframework.data.domain.PageRequest.of(page, size)
         ).getContent();
     }
 
+    @Async
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void seed() {
